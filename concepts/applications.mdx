@@ -1,0 +1,417 @@
+---
+title: 'Aplicações'
+description: 'Como funcionam as aplicações na MoonCloud - deploy, configuração e gerenciamento'
+---
+
+## O que são Aplicações?
+
+Uma **aplicação** na MoonCloud é um projeto deployado que pode ser uma API, website, aplicação web ou qualquer software que roda em container. Cada aplicação tem seu próprio ambiente isolado com recursos dedicados.
+
+<Info>
+  Aplicações são a unidade fundamental da MoonCloud. Tudo gira em torno delas: domínios, bancos de dados, storage e logs.
+</Info>
+
+## Tipos de Aplicações
+
+### Web Applications
+Aplicações que servem conteúdo HTTP/HTTPS:
+- **Frontend**: React, Vue, Angular, Next.js
+- **Full-stack**: Next.js, Nuxt.js, SvelteKit
+- **Static Sites**: HTML/CSS/JS, Gatsby, Hugo
+
+### API Applications  
+Serviços que expõem APIs REST/GraphQL:
+- **Node.js**: Express, Fastify, NestJS
+- **Python**: Flask, Django, FastAPI
+- **PHP**: Laravel, Symfony
+- **Java**: Spring Boot
+- **Go**: Gin, Fiber
+
+### Background Jobs
+Aplicações que processam tarefas em background:
+- **Workers**: Bull, Bee-Queue
+- **Schedulers**: Cron jobs, agenda
+- **Processors**: Queue consumers
+
+## Ciclo de Vida
+
+```mermaid
+graph LR
+    A[Code Push] --> B[Build]
+    B --> C[Test]
+    C --> D[Deploy]
+    D --> E[Running]
+    E --> F[Monitor]
+    F --> A
+    E --> G[Scale]
+    E --> H[Update]
+```
+
+### Estados da Aplicação
+
+| Estado | Descrição | Ações Disponíveis |
+|--------|-----------|-------------------|
+| `creating` | Aplicação sendo criada | Aguardar |
+| `building` | Código sendo compilado | Ver logs |
+| `deploying` | Deploy em progresso | Ver logs |
+| `running` | Aplicação ativa | Parar, configurar, logs |
+| `stopped` | Aplicação pausada | Iniciar, configurar |
+| `error` | Falha no deploy/runtime | Ver logs, redeploy |
+
+## Configuração de Aplicações
+
+### Build Settings
+
+Configure como sua aplicação é compilada:
+
+<CodeGroup>
+
+```yaml React/Vite
+# Build automático detectado
+build_command: npm run build
+output_directory: dist
+install_command: npm install
+node_version: 18
+```
+
+```yaml Next.js
+# Framework detectado automaticamente  
+build_command: npm run build
+install_command: npm install
+node_version: 18
+framework: nextjs
+```
+
+```yaml Node.js API
+# Aplicação server-side
+start_command: npm start
+install_command: npm install
+node_version: 18
+port: 3000
+```
+
+```yaml Python Flask
+# Aplicação Python
+start_command: python app.py
+install_command: pip install -r requirements.txt
+python_version: 3.11
+port: 5000
+```
+
+</CodeGroup>
+
+### Environment Variables
+
+Variáveis de ambiente para configurar sua aplicação:
+
+<Tabs>
+  <Tab title="Interface Web">
+    1. Acesse **Aplicações** → **Sua App** → **⚙️ Configurações**
+    2. Vá para aba **"Environment Variables"**
+    3. Adicione as variáveis necessárias
+    4. Salve e faça redeploy
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    # Adicionar variável
+    mooncloud env:set API_URL=https://api.example.com
+    
+    # Listar variáveis
+    mooncloud env:list
+    
+    # Remover variável
+    mooncloud env:unset API_URL
+    ```
+  </Tab>
+  <Tab title="API">
+    ```bash
+    # Adicionar via API
+    curl -X PUT \
+      https://api.mooncloud.com/v1/applications/app_123/environment \
+      -H "Authorization: Bearer $MOONCLOUD_API_KEY" \
+      -d '{
+        "API_URL": "https://api.example.com",
+        "NODE_ENV": "production"
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+### Variáveis Automáticas
+
+A MoonCloud injeta automaticamente algumas variáveis úteis:
+
+```bash
+# Informações da aplicação
+MOONCLOUD_APP_ID=app_123
+MOONCLOUD_APP_NAME=minha-app
+MOONCLOUD_DEPLOYMENT_ID=dep_456
+MOONCLOUD_GIT_COMMIT=abc123...
+
+# Rede e URLs
+MOONCLOUD_APP_URL=https://minha-app.mooncloud.app
+PORT=3000
+
+# Banco de dados (se configurado)
+DATABASE_URL=postgresql://user:pass@host:5432/db
+POSTGRES_HOST=db.mooncloud.com
+POSTGRES_PORT=5432
+POSTGRES_DB=app_123_db
+POSTGRES_USER=app_123_user
+POSTGRES_PASSWORD=generated_password
+
+# Storage (se configurado)
+STORAGE_ENDPOINT=https://storage.mooncloud.com
+STORAGE_BUCKET=app-123-storage
+STORAGE_ACCESS_KEY=generated_key
+STORAGE_SECRET_KEY=generated_secret
+```
+
+## Deploy Process
+
+### Detecção Automática
+
+A MoonCloud detecta automaticamente o tipo da sua aplicação:
+
+<CardGroup cols={2}>
+  <Card title="package.json" icon="node-js">
+    **Node.js** - Detecta scripts build/start
+  </Card>
+  <Card title="requirements.txt" icon="python">
+    **Python** - Detecta Flask/Django/FastAPI
+  </Card>
+  <Card title="composer.json" icon="php">
+    **PHP** - Detecta Laravel/Symfony
+  </Card>
+  <Card title="go.mod" icon="golang">
+    **Go** - Compila binário otimizado
+  </Card>
+</CardGroup>
+
+### Build Pipeline
+
+1. **Clone**: Código baixado do Git
+2. **Detect**: Framework/runtime detectado
+3. **Install**: Dependências instaladas
+4. **Build**: Aplicação compilada
+5. **Package**: Container criado
+6. **Deploy**: Container deployado
+7. **Health Check**: Aplicação testada
+
+### Build Logs
+
+Acompanhe o progresso em tempo real:
+
+```bash
+[2024-01-15 10:30:00] ===== BUILD STARTED =====
+[2024-01-15 10:30:01] --> Detected Node.js application
+[2024-01-15 10:30:02] --> Installing dependencies with npm
+[2024-01-15 10:30:15] --> Running build command: npm run build
+[2024-01-15 10:30:45] --> Build completed successfully
+[2024-01-15 10:30:46] --> Creating container image
+[2024-01-15 10:30:50] --> Deploying to production
+[2024-01-15 10:30:55] --> Health check passed ✓
+[2024-01-15 10:30:56] ===== DEPLOY SUCCESSFUL =====
+[2024-01-15 10:30:56] --> Your app is live at: https://minha-app.mooncloud.app
+```
+
+## Gerenciamento
+
+### Operações Básicas
+
+<CodeGroup>
+
+```bash CLI
+# Iniciar aplicação
+mooncloud apps:start minha-app
+
+# Parar aplicação
+mooncloud apps:stop minha-app
+
+# Reiniciar aplicação
+mooncloud apps:restart minha-app
+
+# Ver status
+mooncloud apps:info minha-app
+
+# Listar todas
+mooncloud apps:list
+```
+
+```bash API
+# Iniciar aplicação
+curl -X POST \
+  https://api.mooncloud.com/v1/applications/app_123/start \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+
+# Parar aplicação
+curl -X POST \
+  https://api.mooncloud.com/v1/applications/app_123/stop \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+
+# Status da aplicação
+curl -X GET \
+  https://api.mooncloud.com/v1/applications/app_123 \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+</CodeGroup>
+
+### Escalabilidade
+
+Configure recursos baseado na demanda:
+
+<Tabs>
+  <Tab title="Escalabilidade Manual">
+    ```yaml
+    # Configuração de recursos
+    resources:
+      cpu: 0.5          # 0.5 vCPU
+      memory: 512       # 512 MB RAM
+      instances: 2      # 2 containers
+    ```
+  </Tab>
+  <Tab title="Auto Scaling">
+    ```yaml
+    # Escalabilidade automática
+    autoscaling:
+      enabled: true
+      min_instances: 1
+      max_instances: 10
+      target_cpu: 70    # Scale quando CPU > 70%
+      target_memory: 80 # Scale quando RAM > 80%
+    ```
+  </Tab>
+</Tabs>
+
+## Monitoramento
+
+### Métricas Disponíveis
+
+- **CPU Usage**: Uso de processamento
+- **Memory Usage**: Consumo de memória
+- **Response Time**: Tempo de resposta
+- **Request Rate**: Requisições por segundo
+- **Error Rate**: Taxa de erro
+- **Uptime**: Tempo ativo
+
+### Alertas
+
+Configure alertas para problemas:
+
+```yaml
+alerts:
+  - name: "High CPU"
+    condition: cpu > 80
+    duration: 5m
+    action: email
+    
+  - name: "High Memory"
+    condition: memory > 90
+    duration: 3m
+    action: scale_up
+    
+  - name: "App Down"
+    condition: uptime < 1
+    duration: 1m
+    action: restart
+```
+
+## Integração com Git
+
+### Auto Deploy
+
+Deploy automático a cada push:
+
+<Steps>
+  <Step title="Conectar Repositório">
+    Autorize acesso ao GitHub/GitLab/Bitbucket
+  </Step>
+  <Step title="Configurar Branch">
+    Escolha qual branch fazer deploy (main/master)
+  </Step>
+  <Step title="Webhook Automático">
+    Webhook configurado automaticamente no repo
+  </Step>
+  <Step title="Deploy on Push">
+    Todo push no branch gera novo deploy
+  </Step>
+</Steps>
+
+### Preview Deployments
+
+PRs/MRs geram deployments de preview:
+
+```yaml
+# .mooncloud/preview.yml
+preview:
+  enabled: true
+  auto_delete: true  # Deleta após merge
+  ttl: 7d           # TTL de 7 dias
+  environment:
+    NODE_ENV: preview
+```
+
+## Logs e Debugging
+
+### Tipos de Logs
+
+- **Build Logs**: Logs do processo de build
+- **Runtime Logs**: Stdout/stderr da aplicação
+- **Access Logs**: Logs de requisições HTTP
+- **Error Logs**: Erros e exceções
+
+### Acessando Logs
+
+<CodeGroup>
+
+```bash CLI
+# Logs em tempo real
+mooncloud logs minha-app --tail
+
+# Últimas 100 linhas
+mooncloud logs minha-app --lines 100
+
+# Filtrar por tipo
+mooncloud logs minha-app --type runtime
+
+# Desde timestamp
+mooncloud logs minha-app --since 2024-01-15T10:00:00Z
+```
+
+```bash API
+# Obter logs via API
+curl -X GET \
+  "https://api.mooncloud.com/v1/applications/app_123/logs?lines=100&since=2024-01-15T10:00:00Z" \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+</CodeGroup>
+
+## Backup e Recovery
+
+### Backup Automático
+
+- **Código**: Backup via Git (repositório)
+- **Environment Variables**: Backup diário
+- **Configurações**: Versionamento automático
+- **Dados**: Backup do banco/storage
+
+### Restore de Aplicação
+
+```bash
+# Restaurar para commit específico
+mooncloud apps:restore minha-app --commit abc123
+
+# Restaurar configuração anterior
+mooncloud apps:restore minha-app --config-version 5
+
+# Rollback para deploy anterior
+mooncloud apps:rollback minha-app
+```
+
+---
+
+<Check>
+  **Próximos Passos**: Agora que você entende aplicações, aprenda sobre [deployments](/concepts/deployments) e [domínios personalizados](/concepts/domains).
+</Check>

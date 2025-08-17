@@ -1,0 +1,157 @@
+---
+title: Introdução
+description: 'Bem-vindo à MoonCloud - Plataforma PaaS completa para desenvolvedores modernos'
+---
+
+<img
+  className="block dark:hidden"
+  src="/images/hero-light.png"
+  alt="Hero Light"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/hero-dark.png"
+  alt="Hero Dark"
+/>
+
+## O que é MoonCloud?
+
+MoonCloud é uma plataforma de **Platform-as-a-Service (PaaS)** que simplifica o deploy e gerenciamento de aplicações web. Inspirada no SquareCloud, oferece uma experiência completa para desenvolvedores que querem focar no código sem se preocupar com infraestrutura.
+
+<CardGroup cols={2}>
+  <Card
+    title="Deploy Simples"
+    icon="rocket"
+    href="/quickstart"
+  >
+    Faça deploy de aplicações React, Node.js, Python e mais em segundos
+  </Card>
+  <Card
+    title="Banco de Dados Gerenciado"
+    icon="database"
+    href="/concepts/databases"
+  >
+    PostgreSQL, MySQL e MongoDB totalmente gerenciados
+  </Card>
+  <Card
+    title="Domínios Personalizados"
+    icon="globe"
+    href="/concepts/domains"
+  >
+    Configure domínios personalizados com SSL automático
+  </Card>
+  <Card
+    title="API Completa"
+    icon="code"
+    href="/api-reference"
+  >
+    RESTful API para automação e integração
+  </Card>
+</CardGroup>
+
+## Funcionalidades Principais
+
+### 🚀 Deploy Automatizado
+- **Git Integration**: Conecte repositórios GitHub, GitLab ou Bitbucket
+- **Auto Deploy**: Deploy automático a cada push
+- **Build Process**: Suporte para Node.js, Python, React, Next.js e mais
+- **Preview Deployments**: Visualize mudanças antes de ir para produção
+
+### 🏗️ Infraestrutura Gerenciada
+- **Escalabilidade Automática**: Scale up/down baseado na demanda
+- **Load Balancing**: Distribuição de carga automática
+- **CDN Global**: Entrega de conteúdo otimizada mundialmente
+- **Monitoramento**: Métricas em tempo real de CPU, memória e tráfego
+
+### 🗄️ Banco de Dados
+- **PostgreSQL**: Versões 12, 13, 14, 15
+- **MySQL**: Versões 5.7, 8.0
+- **MongoDB**: Versões 4.4, 5.0, 6.0
+- **Backup Automático**: Backups diários com retenção configurável
+
+### 🌐 Rede e Domínios
+- **Domínios Personalizados**: Configure quantos domínios precisar
+- **SSL Automático**: Certificados Let's Encrypt automáticos
+- **DNS Management**: Configuração de DNS simplificada
+- **CDN**: Cache global para melhor performance
+
+### 📁 Storage
+- **Blob Storage**: Armazenamento de arquivos com API S3-compatível
+- **CDN**: Distribuição global de assets estáticos
+- **Backup**: Redundância e backup automático
+- **Access Control**: Controle fino de permissões
+
+## Arquitetura
+
+MoonCloud é construída com tecnologias modernas para garantir performance e confiabilidade:
+
+```mermaid
+graph TB
+    A[Developer] -->|git push| B[GitHub/GitLab]
+    B -->|webhook| C[MoonCloud Build]
+    C -->|deploy| D[Container Registry]
+    D -->|run| E[Kubernetes Cluster]
+    E -->|serve| F[Load Balancer]
+    F -->|https| G[CDN]
+    G -->|response| H[End User]
+    
+    E -->|connect| I[(Database)]
+    E -->|store| J[Blob Storage]
+    E -->|logs| K[Monitoring]
+```
+
+## Planos e Preços
+
+<CardGroup cols={3}>
+  <Card title="Hobby" icon="seedling">
+    **Grátis**
+    - 1 aplicação
+    - 100GB transferência
+    - Domínio mooncloud.app
+    - Suporte community
+  </Card>
+  <Card title="Pro" icon="star">
+    **$20/mês**
+    - 10 aplicações
+    - 1TB transferência
+    - Domínios personalizados
+    - Banco de dados
+    - Suporte prioritário
+  </Card>
+  <Card title="Team" icon="users">
+    **$50/mês**
+    - Aplicações ilimitadas
+    - 10TB transferência
+    - Múltiplos bancos
+    - Team collaboration
+    - SLA 99.9%
+  </Card>
+</CardGroup>
+
+## Próximos Passos
+
+<Steps>
+  <Step title="Crie sua conta">
+    Registre-se gratuitamente na [MoonCloud Dashboard](https://app.mooncloud.com)
+  </Step>
+  <Step title="Conecte seu repositório">
+    Integre com GitHub, GitLab ou Bitbucket
+  </Step>
+  <Step title="Configure sua aplicação">
+    Defina variáveis de ambiente e configurações de build
+  </Step>
+  <Step title="Faça seu primeiro deploy">
+    Publique sua aplicação em produção em minutos
+  </Step>
+</Steps>
+
+## Suporte e Comunidade
+
+- 📧 **Email**: [support@mooncloud.com](mailto:support@mooncloud.com)
+- 💬 **Discord**: [Comunidade MoonCloud](https://discord.gg/mooncloud)
+- 📚 **Documentação**: [docs.mooncloud.com](https://docs.mooncloud.com)
+- 🐛 **Issues**: [GitHub Issues](https://github.com/mooncloud/mooncloud/issues)
+
+---
+
+Pronto para começar? Siga nosso [guia de início rápido](/quickstart) para fazer seu primeiro deploy!

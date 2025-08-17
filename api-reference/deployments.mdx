@@ -1,0 +1,694 @@
+---
+title: "Deployments API"
+description: "API endpoints para gerenciar deployments e builds na MoonCloud"
+---
+
+## Visão Geral
+
+A Deployments API permite disparar deployments, monitorar builds e gerenciar o histórico de versões das suas aplicações.
+
+<Note>
+  **Base URL**: `https://api.mooncloud.com/v1`
+  
+  **Webhook Support**: Configure webhooks para receber eventos de deploy em tempo real
+</Note>
+
+## List Deployments
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  "https://api.mooncloud.com/v1/applications/app_1234567890/deployments" \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const deployments = await fetch(`https://api.mooncloud.com/v1/applications/${appId}/deployments`, {
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+
+const data = await deployments.json();
+```
+
+```python Python
+response = requests.get(
+    f'https://api.mooncloud.com/v1/applications/{app_id}/deployments',
+    headers={'Authorization': f'Bearer {MOONCLOUD_API_KEY}'}
+)
+
+deployments = response.json()
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "deployments": [
+    {
+      "id": "dep_0987654321",
+      "status": "success",
+      "source": {
+        "type": "git",
+        "branch": "main",
+        "commit": {
+          "sha": "abc123def456",
+          "message": "Fix authentication bug",
+          "author": "João Silva",
+          "timestamp": "2024-01-15T13:45:00Z"
+        }
+      },
+      "build": {
+        "started_at": "2024-01-15T14:00:00Z",
+        "finished_at": "2024-01-15T14:03:30Z",
+        "duration": 210,
+        "logs_url": "https://api.mooncloud.com/v1/deployments/dep_0987654321/logs"
+      },
+      "deployment": {
+        "started_at": "2024-01-15T14:03:30Z",
+        "finished_at": "2024-01-15T14:05:00Z",
+        "duration": 90,
+        "url": "https://minha-app-dep-0987654321.mooncloud.app"
+      },
+      "creator": {
+        "type": "git_push",
+        "user": "joao@empresa.com"
+      },
+      "created_at": "2024-01-15T14:00:00Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "per_page": 20,
+    "total": 45,
+    "pages": 3
+  }
+}
+```
+
+### Query Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `page` | integer | Página atual |
+| `per_page` | integer | Items por página (max: 100) |
+| `status` | string | Filtrar por status: `building`, `success`, `failed`, `cancelled` |
+| `branch` | string | Filtrar por branch |
+| `creator` | string | Filtrar por criador: `git_push`, `api`, `manual` |
+
+## Create Deployment
+
+Dispara um novo deployment para uma aplicação:
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST \
+  https://api.mooncloud.com/v1/applications/app_1234567890/deployments \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "branch": "develop",
+    "force_rebuild": true,
+    "environment": {
+      "BUILD_ENV": "staging"
+    }
+  }'
+```
+
+```javascript JavaScript
+const deployment = await fetch(`https://api.mooncloud.com/v1/applications/${appId}/deployments`, {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    branch: 'develop',
+    force_rebuild: true,
+    environment: {
+      BUILD_ENV: 'staging'
+    }
+  })
+});
+```
+
+```python Python
+data = {
+    'branch': 'develop',
+    'force_rebuild': True,
+    'environment': {
+        'BUILD_ENV': 'staging'
+    }
+}
+
+response = requests.post(
+    f'https://api.mooncloud.com/v1/applications/{app_id}/deployments',
+    headers={
+        'Authorization': f'Bearer {MOONCLOUD_API_KEY}',
+        'Content-Type': 'application/json'
+    },
+    json=data
+)
+```
+
+</CodeGroup>
+
+### Request Body
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `branch` | string | ❌ | Branch para deploy (default: branch padrão da app) |
+| `commit` | string | ❌ | SHA específico do commit |
+| `force_rebuild` | boolean | ❌ | Forçar rebuild completo (default: false) |
+| `environment` | object | ❌ | Variáveis temporárias para este deploy |
+| `message` | string | ❌ | Mensagem personalizada do deployment |
+
+### Response
+
+```json
+{
+  "id": "dep_1234567890",
+  "status": "building",
+  "source": {
+    "type": "git",
+    "branch": "develop",
+    "commit": {
+      "sha": "def456abc123",
+      "message": "Add new feature X",
+      "author": "Maria Santos"
+    }
+  },
+  "build": {
+    "started_at": "2024-01-15T15:30:00Z",
+    "logs_url": "https://api.mooncloud.com/v1/deployments/dep_1234567890/logs"
+  },
+  "preview_url": "https://minha-app-dep-1234567890.mooncloud.app",
+  "created_at": "2024-01-15T15:30:00Z"
+}
+```
+
+## Get Deployment
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  https://api.mooncloud.com/v1/deployments/dep_0987654321 \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const deployment = await fetch(`https://api.mooncloud.com/v1/deployments/${deploymentId}`, {
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+```python Python
+response = requests.get(
+    f'https://api.mooncloud.com/v1/deployments/{deployment_id}',
+    headers={'Authorization': f'Bearer {MOONCLOUD_API_KEY}'}
+)
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "id": "dep_0987654321",
+  "application_id": "app_1234567890",
+  "status": "success",
+  "source": {
+    "type": "git",
+    "branch": "main",
+    "commit": {
+      "sha": "abc123def456",
+      "message": "Fix authentication bug",
+      "author": "João Silva",
+      "timestamp": "2024-01-15T13:45:00Z",
+      "url": "https://github.com/user/repo/commit/abc123def456"
+    }
+  },
+  "build": {
+    "started_at": "2024-01-15T14:00:00Z",
+    "finished_at": "2024-01-15T14:03:30Z",
+    "duration": 210,
+    "command": "npm run build",
+    "output_size": "15.2 MB",
+    "cache_hit": true,
+    "logs_url": "https://api.mooncloud.com/v1/deployments/dep_0987654321/logs"
+  },
+  "deployment": {
+    "started_at": "2024-01-15T14:03:30Z",
+    "finished_at": "2024-01-15T14:05:00Z",
+    "duration": 90,
+    "url": "https://minha-app.mooncloud.app",
+    "preview_url": "https://minha-app-dep-0987654321.mooncloud.app"
+  },
+  "environment": {
+    "NODE_ENV": "production",
+    "API_URL": "https://api.example.com"
+  },
+  "creator": {
+    "type": "git_push",
+    "user": "joao@empresa.com",
+    "ip": "192.168.1.100"
+  },
+  "checks": [
+    {
+      "name": "Build",
+      "status": "passed",
+      "duration": 210
+    },
+    {
+      "name": "Tests",
+      "status": "passed", 
+      "duration": 45
+    },
+    {
+      "name": "Deploy",
+      "status": "passed",
+      "duration": 90
+    }
+  ],
+  "created_at": "2024-01-15T14:00:00Z",
+  "updated_at": "2024-01-15T14:05:00Z"
+}
+```
+
+## Deployment Logs
+
+Obtenha os logs detalhados de um deployment:
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  https://api.mooncloud.com/v1/deployments/dep_0987654321/logs \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const logs = await fetch(`https://api.mooncloud.com/v1/deployments/${deploymentId}/logs`, {
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+
+const data = await logs.json();
+```
+
+```python Python
+response = requests.get(
+    f'https://api.mooncloud.com/v1/deployments/{deployment_id}/logs',
+    headers={'Authorization': f'Bearer {MOONCLOUD_API_KEY}'}
+)
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "logs": [
+    {
+      "timestamp": "2024-01-15T14:00:01Z",
+      "level": "info",
+      "phase": "build",
+      "message": "Starting build process..."
+    },
+    {
+      "timestamp": "2024-01-15T14:00:05Z",
+      "level": "info", 
+      "phase": "build",
+      "message": "Installing dependencies..."
+    },
+    {
+      "timestamp": "2024-01-15T14:02:30Z",
+      "level": "info",
+      "phase": "build", 
+      "message": "Running build command: npm run build"
+    },
+    {
+      "timestamp": "2024-01-15T14:03:25Z",
+      "level": "success",
+      "phase": "build",
+      "message": "Build completed successfully"
+    },
+    {
+      "timestamp": "2024-01-15T14:03:30Z",
+      "level": "info",
+      "phase": "deploy",
+      "message": "Starting deployment..."
+    },
+    {
+      "timestamp": "2024-01-15T14:05:00Z",
+      "level": "success",
+      "phase": "deploy",
+      "message": "Deployment completed. App is live!"
+    }
+  ],
+  "download_url": "https://api.mooncloud.com/v1/deployments/dep_0987654321/logs/download"
+}
+```
+
+### Query Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `phase` | string | Filtrar por fase: `build`, `test`, `deploy` |
+| `level` | string | Filtrar por nível: `info`, `warn`, `error`, `success` |
+| `limit` | integer | Limite de logs (max: 1000) |
+| `offset` | integer | Offset para paginação |
+
+## Cancel Deployment
+
+Cancela um deployment em andamento:
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST \
+  https://api.mooncloud.com/v1/deployments/dep_1234567890/cancel \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const result = await fetch(`https://api.mooncloud.com/v1/deployments/${deploymentId}/cancel`, {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+```python Python
+response = requests.post(
+    f'https://api.mooncloud.com/v1/deployments/{deployment_id}/cancel',
+    headers={'Authorization': f'Bearer {MOONCLOUD_API_KEY}'}
+)
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "status": "cancelled",
+  "message": "Deployment cancelled successfully",
+  "cancelled_at": "2024-01-15T15:35:00Z"
+}
+```
+
+<Warning>
+  **Limitação**: Só é possível cancelar deployments com status `building` ou `deploying`
+</Warning>
+
+## Rollback Deployment
+
+Faz rollback para um deployment anterior:
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST \
+  https://api.mooncloud.com/v1/applications/app_1234567890/rollback \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "deployment_id": "dep_0987654321"
+  }'
+```
+
+```javascript JavaScript
+const rollback = await fetch(`https://api.mooncloud.com/v1/applications/${appId}/rollback`, {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    deployment_id: 'dep_0987654321'
+  })
+});
+```
+
+```python Python
+data = {
+    'deployment_id': 'dep_0987654321'
+}
+
+response = requests.post(
+    f'https://api.mooncloud.com/v1/applications/{app_id}/rollback',
+    headers={
+        'Authorization': f'Bearer {MOONCLOUD_API_KEY}',
+        'Content-Type': 'application/json'
+    },
+    json=data
+)
+```
+
+</CodeGroup>
+
+### Request Body
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `deployment_id` | string | ✅ | ID do deployment para rollback |
+| `reason` | string | ❌ | Motivo do rollback |
+
+### Response
+
+```json
+{
+  "rollback_deployment_id": "dep_2468135790",
+  "target_deployment_id": "dep_0987654321",
+  "status": "building",
+  "message": "Rollback deployment started",
+  "eta": "2-3 minutes"
+}
+```
+
+## Preview Deployments
+
+Todo deployment gera uma URL de preview:
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  https://api.mooncloud.com/v1/applications/app_1234567890/previews \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const previews = await fetch(`https://api.mooncloud.com/v1/applications/${appId}/previews`, {
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "previews": [
+    {
+      "deployment_id": "dep_1234567890",
+      "url": "https://minha-app-dep-1234567890.mooncloud.app",
+      "branch": "feature/new-ui",
+      "commit": "def456abc123",
+      "status": "active",
+      "expires_at": "2024-01-22T15:30:00Z",
+      "created_at": "2024-01-15T15:30:00Z"
+    },
+    {
+      "deployment_id": "dep_0987654321", 
+      "url": "https://minha-app-dep-0987654321.mooncloud.app",
+      "branch": "main",
+      "commit": "abc123def456",
+      "status": "production",
+      "created_at": "2024-01-15T14:00:00Z"
+    }
+  ]
+}
+```
+
+## Promote Preview
+
+Promove um preview para produção:
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST \
+  https://api.mooncloud.com/v1/deployments/dep_1234567890/promote \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const promotion = await fetch(`https://api.mooncloud.com/v1/deployments/${deploymentId}/promote`, {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "message": "Preview promoted to production",
+  "production_url": "https://minha-app.mooncloud.app",
+  "promoted_at": "2024-01-15T16:00:00Z"
+}
+```
+
+## Deployment Statistics
+
+Obtenha estatísticas de deployment da aplicação:
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  "https://api.mooncloud.com/v1/applications/app_1234567890/deployment-stats?period=30d" \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const stats = await fetch(`https://api.mooncloud.com/v1/applications/${appId}/deployment-stats?period=30d`, {
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "period": "30d",
+  "total_deployments": 127,
+  "success_rate": 94.5,
+  "average_build_time": 185,
+  "average_deploy_time": 45,
+  "by_status": {
+    "success": 120,
+    "failed": 5,
+    "cancelled": 2
+  },
+  "by_branch": {
+    "main": 95,
+    "develop": 18,
+    "feature/*": 14
+  },
+  "fastest_deployment": {
+    "id": "dep_fastest123",
+    "duration": 95,
+    "date": "2024-01-10T10:30:00Z"
+  },
+  "slowest_deployment": {
+    "id": "dep_slowest456", 
+    "duration": 425,
+    "date": "2024-01-05T14:15:00Z"
+  }
+}
+```
+
+## Webhooks
+
+Configure webhooks para receber eventos de deployment:
+
+### Webhook Events
+
+| Event | Description |
+|-------|-------------|
+| `deployment.started` | Deployment iniciado |
+| `deployment.building` | Build em andamento |
+| `deployment.deploying` | Deploy em andamento |
+| `deployment.success` | Deployment bem-sucedido |
+| `deployment.failed` | Deployment falhou |
+| `deployment.cancelled` | Deployment cancelado |
+
+### Webhook Payload
+
+```json
+{
+  "event": "deployment.success",
+  "timestamp": "2024-01-15T14:05:00Z",
+  "application": {
+    "id": "app_1234567890",
+    "name": "minha-aplicacao"
+  },
+  "deployment": {
+    "id": "dep_0987654321",
+    "status": "success",
+    "url": "https://minha-app.mooncloud.app",
+    "build_time": 210,
+    "deploy_time": 90,
+    "commit": {
+      "sha": "abc123def456",
+      "message": "Fix authentication bug",
+      "author": "João Silva"
+    }
+  }
+}
+```
+
+### Configure Webhook
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST \
+  https://api.mooncloud.com/v1/applications/app_1234567890/webhooks \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://meusite.com/webhook/mooncloud",
+    "events": ["deployment.success", "deployment.failed"],
+    "secret": "webhook_secret_123"
+  }'
+```
+
+```javascript JavaScript
+const webhook = await fetch(`https://api.mooncloud.com/v1/applications/${appId}/webhooks`, {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    url: 'https://meusite.com/webhook/mooncloud',
+    events: ['deployment.success', 'deployment.failed'],
+    secret: 'webhook_secret_123'
+  })
+});
+```
+
+</CodeGroup>
+
+---
+
+<Check>
+  **Dica**: Use webhooks para integrar com Slack, Discord ou sistemas de monitoramento e receber notificações em tempo real sobre seus deployments.
+</Check>

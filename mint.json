@@ -1,0 +1,118 @@
+{
+  "name": "MoonCloud",
+  "logo": {
+    "dark": "/logo/dark.svg",
+    "light": "/logo/light.svg"
+  },
+  "favicon": "/favicon.svg",
+  "colors": {
+    "primary": "#3B82F6",
+    "light": "#60A5FA",
+    "dark": "#1E40AF",
+    "anchors": {
+      "from": "#3B82F6",
+      "to": "#1E40AF"
+    }
+  },
+  "topbarLinks": [
+    {
+      "name": "Support",
+      "url": "mailto:support@mooncloud.com"
+    }
+  ],
+  "topbarCtaButton": {
+    "name": "Dashboard",
+    "url": "https://app.mooncloud.com"
+  },
+  "tabs": [
+    {
+      "name": "API Reference",
+      "url": "api-reference"
+    },
+    {
+      "name": "Examples",
+      "url": "examples"
+    }
+  ],
+  "anchors": [
+    {
+      "name": "Community",
+      "icon": "discord",
+      "url": "https://discord.gg/mooncloud"
+    },
+    {
+      "name": "GitHub",
+      "icon": "github",
+      "url": "https://github.com/mooncloud/mooncloud"
+    }
+  ],
+  "navigation": [
+    {
+      "group": "Get Started",
+      "pages": [
+        "introduction",
+        "quickstart",
+        "authentication"
+      ]
+    },
+    {
+      "group": "Core Concepts",
+      "pages": [
+        "concepts/applications",
+        "concepts/deployments",
+        "concepts/domains",
+        "concepts/databases",
+        "concepts/storage"
+      ]
+    },
+    {
+      "group": "Guides",
+      "pages": [
+        "guides/first-deployment",
+        "guides/custom-domains",
+        "guides/database-setup",
+        "guides/file-uploads",
+        "guides/environment-variables",
+        "guides/scaling",
+        "guides/monitoring"
+      ]
+    },
+    {
+      "group": "API Documentation",
+      "pages": [
+        "api-reference/authentication",
+        "api-reference/applications",
+        "api-reference/deployments",
+        "api-reference/domains",
+        "api-reference/databases",
+        "api-reference/storage",
+        "api-reference/logs"
+      ]
+    },
+    {
+      "group": "Examples",
+      "pages": [
+        "examples/react-app",
+        "examples/node-api",
+        "examples/nextjs-app",
+        "examples/python-flask",
+        "examples/static-site"
+      ]
+    },
+    {
+      "group": "Resources",
+      "pages": [
+        "resources/cli",
+        "resources/webhooks",
+        "resources/troubleshooting",
+        "resources/changelog"
+      ]
+    }
+  ],
+  "footerSocials": {
+    "twitter": "https://twitter.com/mooncloud",
+    "github": "https://github.com/mooncloud/mooncloud",
+    "linkedin": "https://www.linkedin.com/company/mooncloud",
+    "discord": "https://discord.gg/mooncloud"
+  }
+}

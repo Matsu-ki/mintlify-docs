@@ -1,0 +1,482 @@
+---
+title: "Deployments"
+description: "Entenda como funcionam os deployments automáticos na MoonCloud"
+---
+
+## Visão Geral
+
+Os deployments na MoonCloud são o processo de transformar seu código em uma aplicação rodando e acessível. Todo deployment passa por etapas de build, teste e deploy, com monitoramento em tempo real.
+
+<Info>
+  **Deploy Automático**: Por padrão, cada push para a branch principal gera um deployment automático
+</Info>
+
+## Ciclo de Vida do Deployment
+
+### 1. Trigger (Gatilho)
+
+Um deployment pode ser disparado por:
+
+- **Git Push**: Push para branch configurada
+- **API Manual**: Via dashboard ou API
+- **Webhook**: Integração com GitHub/GitLab
+- **Rollback**: Voltar para versão anterior
+
+### 2. Build Process
+
+<Steps>
+  <Step title="Detecção de Framework">
+    A MoonCloud detecta automaticamente seu framework (Next.js, React, Node.js, Python)
+  </Step>
+  
+  <Step title="Instalação de Dependências">
+    Instala dependências usando npm, yarn, pip, etc.
+  </Step>
+  
+  <Step title="Build da Aplicação">
+    Executa comandos de build otimizados para produção
+  </Step>
+  
+  <Step title="Otimizações">
+    Aplica otimizações automáticas (minificação, compressão, CDN)
+  </Step>
+</Steps>
+
+### 3. Deploy & Go Live
+
+- **Deployment Atômico**: Troca instantânea sem downtime
+- **Health Checks**: Verificações automáticas de saúde
+- **Rollback Automático**: Reverte em caso de falha
+- **DNS Update**: Atualização automática de rotas
+
+## Estratégias de Deployment
+
+### Blue-Green Deployment
+
+A MoonCloud usa estratégia blue-green por padrão:
+
+```mermaid
+graph LR
+    A[Código Novo] --> B[Build Environment]
+    B --> C[Green Environment]
+    C --> D{Health Check}
+    D -->|✅ Pass| E[Switch Traffic]
+    D -->|❌ Fail| F[Keep Blue Active]
+    E --> G[Green Becomes Blue]
+    F --> H[Rollback]
+```
+
+### Preview Deployments
+
+Cada branch e PR gera um preview deployment:
+
+<CodeGroup>
+
+```bash Branch Deploy
+# Cada branch gera URL única
+feature/new-ui → app-feature-new-ui.mooncloud.app
+develop → app-develop.mooncloud.app
+```
+
+```bash PR Preview
+# Pull Requests geram previews temporários
+PR #123 → app-pr-123.mooncloud.app
+```
+
+</CodeGroup>
+
+### Rollback Strategy
+
+Rollbacks são instantâneos e mantêm histórico:
+
+```json
+{
+  "current_deployment": "dep_v123",
+  "previous_deployments": [
+    "dep_v122",
+    "dep_v121", 
+    "dep_v120"
+  ],
+  "rollback_time": "< 30 seconds"
+}
+```
+
+## Build Configuration
+
+### Detecção Automática
+
+A MoonCloud detecta seu framework automaticamente:
+
+<Tabs>
+  <Tab title="Next.js">
+    ```json package.json
+    {
+      "scripts": {
+        "build": "next build",
+        "start": "next start"
+      },
+      "dependencies": {
+        "next": "^14.0.0"
+      }
+    }
+    ```
+    
+    **Detecção**: Presence de `next` em dependencies
+    **Build Command**: `npm run build`
+    **Start Command**: `npm start`
+  </Tab>
+  
+  <Tab title="React (Vite)">
+    ```json package.json
+    {
+      "scripts": {
+        "build": "vite build",
+        "preview": "vite preview"
+      },
+      "devDependencies": {
+        "vite": "^5.0.0"
+      }
+    }
+    ```
+    
+    **Detecção**: Presence de `vite` em devDependencies
+    **Build Command**: `npm run build`
+    **Output Dir**: `dist`
+  </Tab>
+  
+  <Tab title="Node.js API">
+    ```json package.json
+    {
+      "main": "server.js",
+      "scripts": {
+        "start": "node server.js"
+      }
+    }
+    ```
+    
+    **Detecção**: Absence de frontend frameworks
+    **Start Command**: `npm start`
+  </Tab>
+  
+  <Tab title="Python">
+    ```python requirements.txt
+    flask==2.3.0
+    gunicorn==21.2.0
+    ```
+    
+    **Detecção**: Presence de `requirements.txt` ou `pyproject.toml`
+    **Start Command**: `gunicorn app:app`
+  </Tab>
+</Tabs>
+
+### Build Customization
+
+Override configurações automáticas:
+
+<CodeGroup>
+
+```json mooncloud.json
+{
+  "build": {
+    "framework": "nextjs",
+    "node_version": "18",
+    "build_command": "npm run build:prod",
+    "start_command": "npm run start:prod",
+    "output_directory": ".next",
+    "install_command": "npm ci"
+  },
+  "environment": {
+    "NODE_ENV": "production",
+    "NEXT_TELEMETRY_DISABLED": "1"
+  }
+}
+```
+
+```yaml GitHub Actions
+name: Deploy to MoonCloud
+on:
+  push:
+    branches: [main]
+    
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Deploy to MoonCloud
+        uses: mooncloud/deploy@v1
+        with:
+          api-key: ${{ secrets.MOONCLOUD_API_KEY }}
+          application-id: app_1234567890
+```
+
+</CodeGroup>
+
+## Environment Variables
+
+### Build-time vs Runtime
+
+<Tabs>
+  <Tab title="Build-time Variables">
+    Disponíveis durante o build:
+    
+    ```bash
+    NEXT_PUBLIC_API_URL=https://api.production.com
+    REACT_APP_VERSION=1.2.3
+    NODE_ENV=production
+    ```
+    
+    <Note>
+      **Next.js**: Prefixe com `NEXT_PUBLIC_` para acessar no frontend
+      **React**: Prefixe com `REACT_APP_` para variáveis públicas
+    </Note>
+  </Tab>
+  
+  <Tab title="Runtime Variables">
+    Disponíveis quando a app roda:
+    
+    ```bash
+    DATABASE_URL=postgres://...
+    JWT_SECRET=super-secret-key
+    API_KEY=private-key-123
+    ```
+    
+    <Warning>
+      **Segurança**: Nunca coloque secrets em variáveis build-time (NEXT_PUBLIC_*, REACT_APP_*)
+    </Warning>
+  </Tab>
+</Tabs>
+
+### Variable Injection
+
+```javascript next.config.js
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  env: {
+    CUSTOM_KEY: process.env.CUSTOM_KEY,
+  },
+  publicRuntimeConfig: {
+    API_URL: process.env.NEXT_PUBLIC_API_URL,
+  },
+  serverRuntimeConfig: {
+    DATABASE_URL: process.env.DATABASE_URL,
+  },
+}
+
+module.exports = nextConfig
+```
+
+## Performance & Optimizations
+
+### Automatic Optimizations
+
+A MoonCloud aplica otimizações automáticas:
+
+<Tabs>
+  <Tab title="Frontend">
+    - **Minificação**: CSS, JS, HTML
+    - **Compressão**: Gzip/Brotli automático
+    - **Image Optimization**: WebP conversion
+    - **Static Generation**: Pre-rendering de páginas
+    - **CDN**: Cache global automático
+  </Tab>
+  
+  <Tab title="Backend">
+    - **Container Optimization**: Multi-stage builds
+    - **Cold Start Reduction**: Keep-alive automático
+    - **Resource Allocation**: CPU/Memory otimizados
+    - **Connection Pooling**: Database connections
+  </Tab>
+</Tabs>
+
+### Build Cache
+
+Cache inteligente acelera deployments:
+
+```bash
+# Primeiro deploy
+⏱️  Installing dependencies... 2m 30s
+⏱️  Building application... 1m 45s
+⏱️  Total time: 4m 15s
+
+# Deploy subsequente (cache hit)
+✅ Dependencies cached
+⏱️  Building application... 35s
+⏱️  Total time: 45s
+```
+
+### Bundle Analysis
+
+Analise automática do bundle:
+
+```json Build Report
+{
+  "bundle_size": "2.4 MB",
+  "gzip_size": "890 KB",
+  "largest_chunks": [
+    {
+      "name": "main.js",
+      "size": "1.2 MB",
+      "suggestions": ["Code splitting recommended"]
+    }
+  ],
+  "unused_dependencies": [
+    "lodash (not tree-shaken)"
+  ]
+}
+```
+
+## Monitoring & Logs
+
+### Real-time Logs
+
+Acompanhe deployments em tempo real:
+
+<CodeGroup>
+
+```bash CLI
+mooncloud logs app_1234567890 --deployment dep_latest --follow
+
+[14:00:01] 🚀 Starting deployment...
+[14:00:05] 📦 Installing dependencies...
+[14:01:30] 🔨 Building application...
+[14:03:15] ✅ Build completed successfully
+[14:03:20] 🌐 Deploying to production...
+[14:03:45] ✅ Deployment live at https://app.mooncloud.app
+```
+
+```javascript Webhooks
+// Webhook payload para deployment.success
+{
+  "event": "deployment.success",
+  "application": {
+    "id": "app_1234567890",
+    "name": "minha-app"
+  },
+  "deployment": {
+    "id": "dep_0987654321",
+    "commit": "abc123def",
+    "build_time": "2m 15s",
+    "deploy_time": "30s"
+  }
+}
+```
+
+</CodeGroup>
+
+### Health Checks
+
+Verificações automáticas de saúde:
+
+```json Health Check Config
+{
+  "http_check": {
+    "path": "/health",
+    "expected_status": 200,
+    "timeout": "10s",
+    "interval": "30s"
+  },
+  "tcp_check": {
+    "port": 3000,
+    "timeout": "5s"
+  },
+  "startup_probe": {
+    "initial_delay": "30s",
+    "failure_threshold": 3
+  }
+}
+```
+
+## Troubleshooting
+
+### Common Issues
+
+<AccordionGroup>
+  <Accordion title="Build Falha - Dependências">
+    **Problema**: `npm install` falha
+    
+    **Soluções**:
+    - Verifique `package-lock.json` está commitado
+    - Use `npm ci` para installs determinísticos
+    - Especifique versão do Node.js no `engines`
+    
+    ```json package.json
+    {
+      "engines": {
+        "node": ">=18.0.0",
+        "npm": ">=8.0.0"
+      }
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Build Falha - Memory Limit">
+    **Problema**: Build roda out of memory
+    
+    **Soluções**:
+    - Aumente recursos do plano
+    - Use `--max-old-space-size` para Node.js
+    - Configure build em chunks menores
+    
+    ```json package.json
+    {
+      "scripts": {
+        "build": "node --max-old-space-size=4096 ./node_modules/.bin/next build"
+      }
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Deploy Falha - Health Check">
+    **Problema**: App não passa no health check
+    
+    **Soluções**:
+    - Adicione endpoint `/health`
+    - Verifique porta está sendo usada
+    - Configure startup delay maior
+    
+    ```javascript app.js
+    app.get('/health', (req, res) => {
+      res.status(200).json({ status: 'ok' });
+    });
+    
+    const PORT = process.env.PORT || 3000;
+    app.listen(PORT, '0.0.0.0');
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Debug Tools
+
+<CodeGroup>
+
+```bash CLI Commands
+# Ver logs detalhados do build
+mooncloud logs app_1234567890 --phase build --level error
+
+# Informações sobre deployment atual
+mooncloud deployments get dep_latest --verbose
+
+# Testar health check localmente
+curl -f http://localhost:3000/health
+```
+
+```javascript Debug Endpoint
+// Adicione endpoint de debug temporário
+app.get('/debug', (req, res) => {
+  res.json({
+    env: process.env.NODE_ENV,
+    port: process.env.PORT,
+    memory: process.memoryUsage(),
+    uptime: process.uptime()
+  });
+});
+```
+
+</CodeGroup>
+
+---
+
+<Check>
+  **Próximos Passos**: Explore [Domínios Personalizados](/concepts/domains) e configure [Variáveis de Ambiente](/concepts/environment).
+</Check>

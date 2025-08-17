@@ -1,0 +1,777 @@
+---
+title: "Domains API"
+description: "API endpoints para gerenciar domínios personalizados na MoonCloud"
+---
+
+## Visão Geral
+
+A Domains API permite adicionar, configurar e gerenciar domínios personalizados para suas aplicações, incluindo SSL automático e configurações DNS.
+
+<Note>
+  **SSL Gratuito**: Todos os domínios na MoonCloud recebem certificados SSL/TLS automáticos via Let's Encrypt
+</Note>
+
+## List Domains
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  https://api.mooncloud.com/v1/domains \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const domains = await fetch('https://api.mooncloud.com/v1/domains', {
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+
+const data = await domains.json();
+```
+
+```python Python
+response = requests.get(
+    'https://api.mooncloud.com/v1/domains',
+    headers={'Authorization': f'Bearer {MOONCLOUD_API_KEY}'}
+)
+
+domains = response.json()
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "domains": [
+    {
+      "id": "dom_1234567890",
+      "domain": "meusite.com",
+      "application_id": "app_1234567890",
+      "application_name": "minha-aplicacao",
+      "status": "active",
+      "ssl": {
+        "enabled": true,
+        "status": "active",
+        "certificate": {
+          "issuer": "Let's Encrypt",
+          "expires_at": "2024-04-15T10:30:00Z",
+          "auto_renew": true
+        }
+      },
+      "dns": {
+        "configured": true,
+        "records": [
+          {
+            "type": "A",
+            "name": "@",
+            "value": "192.168.1.100",
+            "status": "active"
+          },
+          {
+            "type": "CNAME", 
+            "name": "www",
+            "value": "meusite.com",
+            "status": "active"
+          }
+        ]
+      },
+      "redirect": {
+        "enabled": true,
+        "type": "www_to_non_www"
+      },
+      "created_at": "2024-01-15T10:30:00Z",
+      "verified_at": "2024-01-15T10:35:00Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "per_page": 20,
+    "total": 3,
+    "pages": 1
+  }
+}
+```
+
+### Query Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `application_id` | string | Filtrar por aplicação |
+| `status` | string | Filtrar por status: `pending`, `active`, `error` |
+| `ssl_status` | string | Filtrar por SSL: `pending`, `active`, `error` |
+
+## Add Domain
+
+Adiciona um novo domínio a uma aplicação:
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST \
+  https://api.mooncloud.com/v1/domains \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "domain": "meusite.com",
+    "application_id": "app_1234567890",
+    "redirect_www": true,
+    "force_ssl": true
+  }'
+```
+
+```javascript JavaScript
+const domain = await fetch('https://api.mooncloud.com/v1/domains', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    domain: 'meusite.com',
+    application_id: 'app_1234567890',
+    redirect_www: true,
+    force_ssl: true
+  })
+});
+```
+
+```python Python
+data = {
+    'domain': 'meusite.com',
+    'application_id': 'app_1234567890',
+    'redirect_www': True,
+    'force_ssl': True
+}
+
+response = requests.post(
+    'https://api.mooncloud.com/v1/domains',
+    headers={
+        'Authorization': f'Bearer {MOONCLOUD_API_KEY}',
+        'Content-Type': 'application/json'
+    },
+    json=data
+)
+```
+
+</CodeGroup>
+
+### Request Body
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `domain` | string | ✅ | Domínio (ex: meusite.com) |
+| `application_id` | string | ✅ | ID da aplicação |
+| `redirect_www` | boolean | ❌ | Redirecionar www para não-www (default: true) |
+| `force_ssl` | boolean | ❌ | Forçar HTTPS (default: true) |
+| `branch` | string | ❌ | Branch específica (para preview domains) |
+
+### Response
+
+```json
+{
+  "id": "dom_1234567890",
+  "domain": "meusite.com",
+  "application_id": "app_1234567890",
+  "status": "pending",
+  "ssl": {
+    "enabled": true,
+    "status": "pending"
+  },
+  "dns": {
+    "configured": false,
+    "required_records": [
+      {
+        "type": "A",
+        "name": "@",
+        "value": "192.168.1.100",
+        "description": "Aponte seu domínio para este IP"
+      },
+      {
+        "type": "CNAME",
+        "name": "www", 
+        "value": "meusite.com",
+        "description": "Redirecionamento www"
+      }
+    ]
+  },
+  "verification": {
+    "method": "dns",
+    "token": "mooncloud-verify-abc123def456",
+    "instructions": "Adicione um registro TXT com este valor para verificar a propriedade do domínio"
+  },
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+## Get Domain
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  https://api.mooncloud.com/v1/domains/dom_1234567890 \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const domain = await fetch(`https://api.mooncloud.com/v1/domains/${domainId}`, {
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+```python Python
+response = requests.get(
+    f'https://api.mooncloud.com/v1/domains/{domain_id}',
+    headers={'Authorization': f'Bearer {MOONCLOUD_API_KEY}'}
+)
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "id": "dom_1234567890",
+  "domain": "meusite.com",
+  "application_id": "app_1234567890",
+  "application_name": "minha-aplicacao",
+  "status": "active",
+  "ssl": {
+    "enabled": true,
+    "status": "active",
+    "certificate": {
+      "issuer": "Let's Encrypt",
+      "issued_at": "2024-01-15T10:35:00Z",
+      "expires_at": "2024-04-15T10:35:00Z",
+      "auto_renew": true,
+      "san_domains": ["meusite.com", "www.meusite.com"]
+    }
+  },
+  "dns": {
+    "configured": true,
+    "last_check": "2024-01-15T16:00:00Z",
+    "records": [
+      {
+        "type": "A",
+        "name": "@",
+        "value": "192.168.1.100",
+        "status": "active",
+        "ttl": 300
+      },
+      {
+        "type": "CNAME",
+        "name": "www",
+        "value": "meusite.com", 
+        "status": "active",
+        "ttl": 300
+      }
+    ]
+  },
+  "redirect": {
+    "enabled": true,
+    "type": "www_to_non_www",
+    "force_ssl": true
+  },
+  "analytics": {
+    "requests_24h": 15420,
+    "unique_visitors_24h": 3250,
+    "bandwidth_24h": "1.2 GB"
+  },
+  "created_at": "2024-01-15T10:30:00Z",
+  "verified_at": "2024-01-15T10:35:00Z"
+}
+```
+
+## Update Domain
+
+<CodeGroup>
+
+```bash cURL
+curl -X PUT \
+  https://api.mooncloud.com/v1/domains/dom_1234567890 \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "redirect_www": false,
+    "force_ssl": true
+  }'
+```
+
+```javascript JavaScript
+const updated = await fetch(`https://api.mooncloud.com/v1/domains/${domainId}`, {
+  method: 'PUT',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    redirect_www: false,
+    force_ssl: true
+  })
+});
+```
+
+</CodeGroup>
+
+### Request Body
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `redirect_www` | boolean | Configurar redirecionamento www |
+| `force_ssl` | boolean | Forçar HTTPS |
+| `application_id` | string | Mover para outra aplicação |
+
+## Verify Domain
+
+Força verificação de um domínio:
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST \
+  https://api.mooncloud.com/v1/domains/dom_1234567890/verify \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const verification = await fetch(`https://api.mooncloud.com/v1/domains/${domainId}/verify`, {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+```python Python
+response = requests.post(
+    f'https://api.mooncloud.com/v1/domains/{domain_id}/verify',
+    headers={'Authorization': f'Bearer {MOONCLOUD_API_KEY}'}
+)
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "status": "verifying",
+  "message": "Domain verification started",
+  "checks": {
+    "dns_records": "pending",
+    "ssl_certificate": "pending"
+  },
+  "estimated_time": "2-5 minutes"
+}
+```
+
+## Delete Domain
+
+<Warning>
+  **Atenção**: Remover um domínio irá desativar o acesso via este domínio imediatamente.
+</Warning>
+
+<CodeGroup>
+
+```bash cURL
+curl -X DELETE \
+  https://api.mooncloud.com/v1/domains/dom_1234567890 \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const result = await fetch(`https://api.mooncloud.com/v1/domains/${domainId}`, {
+  method: 'DELETE',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+```python Python
+response = requests.delete(
+    f'https://api.mooncloud.com/v1/domains/{domain_id}',
+    headers={'Authorization': f'Bearer {MOONCLOUD_API_KEY}'}
+)
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "message": "Domain removed successfully",
+  "removed_at": "2024-01-15T16:30:00Z"
+}
+```
+
+## SSL Certificate Management
+
+### Get SSL Certificate
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  https://api.mooncloud.com/v1/domains/dom_1234567890/ssl \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const ssl = await fetch(`https://api.mooncloud.com/v1/domains/${domainId}/ssl`, {
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "enabled": true,
+  "status": "active",
+  "certificate": {
+    "issuer": "Let's Encrypt",
+    "serial": "04:5f:8b:2a:1c:7e:93:d4",
+    "issued_at": "2024-01-15T10:35:00Z",
+    "expires_at": "2024-04-15T10:35:00Z",
+    "auto_renew": true,
+    "san_domains": ["meusite.com", "www.meusite.com"],
+    "key_algorithm": "RSA 2048",
+    "signature_algorithm": "SHA256withRSA"
+  },
+  "history": [
+    {
+      "issued_at": "2024-01-15T10:35:00Z",
+      "expires_at": "2024-04-15T10:35:00Z",
+      "status": "active"
+    }
+  ]
+}
+```
+
+### Renew SSL Certificate
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST \
+  https://api.mooncloud.com/v1/domains/dom_1234567890/ssl/renew \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const renewal = await fetch(`https://api.mooncloud.com/v1/domains/${domainId}/ssl/renew`, {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "status": "renewing",
+  "message": "SSL certificate renewal started",
+  "estimated_time": "1-2 minutes"
+}
+```
+
+## DNS Records
+
+### Get DNS Records
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  https://api.mooncloud.com/v1/domains/dom_1234567890/dns \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const dns = await fetch(`https://api.mooncloud.com/v1/domains/${domainId}/dns`, {
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "configured": true,
+  "last_check": "2024-01-15T16:00:00Z",
+  "status": "active",
+  "records": [
+    {
+      "id": "dns_rec_123",
+      "type": "A",
+      "name": "@",
+      "value": "192.168.1.100",
+      "status": "active",
+      "ttl": 300,
+      "created_at": "2024-01-15T10:30:00Z"
+    },
+    {
+      "id": "dns_rec_456", 
+      "type": "CNAME",
+      "name": "www",
+      "value": "meusite.com",
+      "status": "active", 
+      "ttl": 300,
+      "created_at": "2024-01-15T10:30:00Z"
+    }
+  ],
+  "required_records": [
+    {
+      "type": "A",
+      "name": "@", 
+      "value": "192.168.1.100",
+      "description": "Aponte seu domínio raiz para este IP"
+    }
+  ]
+}
+```
+
+### Add DNS Record
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST \
+  https://api.mooncloud.com/v1/domains/dom_1234567890/dns \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "CNAME",
+    "name": "api",
+    "value": "api.meusite.com",
+    "ttl": 300
+  }'
+```
+
+```javascript JavaScript
+const record = await fetch(`https://api.mooncloud.com/v1/domains/${domainId}/dns`, {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    type: 'CNAME',
+    name: 'api',
+    value: 'api.meusite.com',
+    ttl: 300
+  })
+});
+```
+
+</CodeGroup>
+
+## Domain Analytics
+
+Obtenha estatísticas detalhadas do domínio:
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET \
+  "https://api.mooncloud.com/v1/domains/dom_1234567890/analytics?period=7d" \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY"
+```
+
+```javascript JavaScript
+const analytics = await fetch(`https://api.mooncloud.com/v1/domains/${domainId}/analytics?period=7d`, {
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`
+  }
+});
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "period": "7d",
+  "domain": "meusite.com",
+  "summary": {
+    "total_requests": 125420,
+    "unique_visitors": 15230,
+    "bandwidth": "8.5 GB",
+    "avg_response_time": 245
+  },
+  "daily_stats": [
+    {
+      "date": "2024-01-15",
+      "requests": 18540,
+      "visitors": 2180,
+      "bandwidth": "1.2 GB"
+    }
+  ],
+  "top_pages": [
+    {
+      "path": "/",
+      "requests": 45230,
+      "percentage": 36.1
+    },
+    {
+      "path": "/about", 
+      "requests": 12540,
+      "percentage": 10.0
+    }
+  ],
+  "response_codes": {
+    "200": 118950,
+    "404": 4520,
+    "500": 1950
+  },
+  "referrers": [
+    {
+      "source": "google.com",
+      "requests": 67230,
+      "percentage": 53.6
+    },
+    {
+      "source": "direct",
+      "requests": 32150,
+      "percentage": 25.6
+    }
+  ]
+}
+```
+
+## Bulk Operations
+
+### Bulk Add Domains
+
+Adicione múltiplos domínios de uma vez:
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST \
+  https://api.mooncloud.com/v1/domains/bulk \
+  -H "Authorization: Bearer $MOONCLOUD_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "domains": [
+      {
+        "domain": "site1.com",
+        "application_id": "app_1234567890"
+      },
+      {
+        "domain": "site2.com", 
+        "application_id": "app_0987654321"
+      }
+    ]
+  }'
+```
+
+```javascript JavaScript
+const bulk = await fetch('https://api.mooncloud.com/v1/domains/bulk', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${MOONCLOUD_API_KEY}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    domains: [
+      {
+        domain: 'site1.com',
+        application_id: 'app_1234567890'
+      },
+      {
+        domain: 'site2.com',
+        application_id: 'app_0987654321'
+      }
+    ]
+  })
+});
+```
+
+</CodeGroup>
+
+### Response
+
+```json
+{
+  "results": [
+    {
+      "domain": "site1.com",
+      "status": "success",
+      "id": "dom_bulk_001"
+    },
+    {
+      "domain": "site2.com",
+      "status": "success", 
+      "id": "dom_bulk_002"
+    }
+  ],
+  "summary": {
+    "total": 2,
+    "success": 2,
+    "failed": 0
+  }
+}
+```
+
+## Error Responses
+
+| Status | Code | Description |
+|--------|------|-------------|
+| `400` | `INVALID_DOMAIN` | Formato de domínio inválido |
+| `400` | `DOMAIN_RESERVED` | Domínio reservado pelo sistema |
+| `409` | `DOMAIN_EXISTS` | Domínio já está em uso |
+| `422` | `DNS_NOT_CONFIGURED` | Registros DNS não configurados |
+| `422` | `SSL_VERIFICATION_FAILED` | Falha na verificação SSL |
+| `404` | `DOMAIN_NOT_FOUND` | Domínio não encontrado |
+
+### Exemplo de Erro
+
+```json
+{
+  "error": {
+    "code": "DNS_NOT_CONFIGURED",
+    "message": "DNS records are not properly configured",
+    "details": {
+      "domain": "meusite.com",
+      "missing_records": [
+        {
+          "type": "A",
+          "name": "@",
+          "expected": "192.168.1.100",
+          "current": "null"
+        }
+      ],
+      "help_url": "https://docs.mooncloud.com/domains/dns-configuration"
+    }
+  }
+}
+```
+
+---
+
+<Check>
+  **Próximos Passos**: Configure webhooks para monitorar status de domínios e certificados SSL em tempo real.
+</Check>

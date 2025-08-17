@@ -1,0 +1,520 @@
+---
+title: "Domains"
+description: "Configure domínios personalizados com SSL automático na MoonCloud"
+---
+
+## Visão Geral
+
+Conecte seus domínios personalizados às aplicações na MoonCloud com SSL automático, CDN global e gerenciamento DNS simplificado.
+
+<Note>
+  **SSL Gratuito**: Todos os domínios recebem certificados SSL/TLS automáticos via Let's Encrypt
+</Note>
+
+## Tipos de Domínios
+
+### Domínio MoonCloud (Gratuito)
+
+Toda aplicação recebe um subdomínio automático:
+
+```bash
+# Formato padrão
+minha-aplicacao.mooncloud.app
+
+# Preview deployments
+minha-aplicacao-pr-123.mooncloud.app
+minha-aplicacao-feature-ui.mooncloud.app
+```
+
+<Info>
+  **Vantagens**: Configuração zero, SSL automático, disponível imediatamente
+</Info>
+
+### Domínio Personalizado
+
+Conecte seu próprio domínio:
+
+<Tabs>
+  <Tab title="Apex Domain">
+    ```bash
+    meusite.com
+    ```
+    
+    **Configuração**: Registro A apontando para IP da MoonCloud
+    **SSL**: Certificado automático para domínio raiz
+  </Tab>
+  
+  <Tab title="Subdomain">
+    ```bash
+    app.meusite.com
+    blog.meusite.com
+    api.meusite.com
+    ```
+    
+    **Configuração**: Registro CNAME apontando para MoonCloud
+    **SSL**: Certificado automático para subdomínio
+  </Tab>
+  
+  <Tab title="Wildcard">
+    ```bash
+    *.meusite.com
+    ```
+    
+    **Configuração**: Registro wildcard
+    **SSL**: Certificado wildcard automático
+    **Uso**: Multi-tenant applications
+  </Tab>
+</Tabs>
+
+## Configuração DNS
+
+### Registros Obrigatórios
+
+Para configurar um domínio personalizado:
+
+<Steps>
+  <Step title="Adicionar Domínio">
+    Adicione o domínio no dashboard da MoonCloud
+    ```bash
+    mooncloud domains add meusite.com --app app_1234567890
+    ```
+  </Step>
+  
+  <Step title="Configurar DNS">
+    Configure os registros DNS no seu provedor:
+    
+    **Para domínio raiz (meusite.com)**:
+    ```dns
+    Type: A
+    Name: @
+    Value: 192.168.1.100
+    TTL: 300
+    ```
+    
+    **Para subdomínio (app.meusite.com)**:
+    ```dns
+    Type: CNAME
+    Name: app
+    Value: meusite.com
+    TTL: 300
+    ```
+  </Step>
+  
+  <Step title="Verificação">
+    A MoonCloud verifica automaticamente os registros DNS e emite certificado SSL
+  </Step>
+</Steps>
+
+### Provedores DNS Populares
+
+<AccordionGroup>
+  <Accordion title="Cloudflare">
+    1. Acesse o Cloudflare Dashboard
+    2. Selecione seu domínio
+    3. Vá em **DNS > Records**
+    4. Adicione registro A ou CNAME
+    5. **Importante**: Configure proxy status como "DNS only" (cinza)
+    
+    ```dns
+    Type: A
+    Name: @
+    Content: 192.168.1.100
+    Proxy status: DNS only (🌐 cinza)
+    TTL: Auto
+    ```
+  </Accordion>
+  
+  <Accordion title="Google Domains">
+    1. Acesse Google Domains
+    2. Selecione seu domínio
+    3. Vá em **DNS**
+    4. Role até **Custom resource records**
+    5. Adicione registro A ou CNAME
+    
+    ```dns
+    Host name: @
+    Type: A
+    TTL: 300
+    Data: 192.168.1.100
+    ```
+  </Accordion>
+  
+  <Accordion title="GoDaddy">
+    1. Acesse GoDaddy DNS Management
+    2. Encontre seu domínio
+    3. Click em **DNS**
+    4. Adicione registro A ou CNAME
+    
+    ```dns
+    Type: A
+    Host: @
+    Points to: 192.168.1.100
+    TTL: 600 seconds
+    ```
+  </Accordion>
+  
+  <Accordion title="Namecheap">
+    1. Acesse Namecheap Dashboard
+    2. Clique em **Manage** ao lado do domínio
+    3. Vá em **Advanced DNS**
+    4. Adicione novo registro
+    
+    ```dns
+    Type: A Record
+    Host: @
+    Value: 192.168.1.100
+    TTL: Automatic
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## SSL/TLS Automático
+
+### Certificados Let's Encrypt
+
+A MoonCloud gerencia certificados SSL automaticamente:
+
+```mermaid
+graph LR
+    A[Domain Added] --> B[DNS Verification]
+    B --> C[Certificate Request]
+    C --> D[Let's Encrypt]
+    D --> E[Certificate Issued]
+    E --> F[Auto Renewal]
+    F --> G[90-day cycle]
+    G --> F
+```
+
+### Configurações SSL
+
+<Tabs>
+  <Tab title="Automatic (Recomendado)">
+    ```json
+    {
+      "ssl": {
+        "enabled": true,
+        "force_https": true,
+        "hsts": true,
+        "certificate": {
+          "provider": "lets_encrypt",
+          "auto_renew": true,
+          "san_domains": ["meusite.com", "www.meusite.com"]
+        }
+      }
+    }
+    ```
+    
+    **Vantagens**:
+    - Configuração zero
+    - Renovação automática
+    - Suporte a múltiplos domínios
+  </Tab>
+  
+  <Tab title="Custom Certificate">
+    ```bash
+    # Upload certificado personalizado
+    mooncloud ssl upload meusite.com \
+      --cert certificate.pem \
+      --key private-key.pem \
+      --chain ca-chain.pem
+    ```
+    
+    **Quando usar**:
+    - Extended Validation (EV) certificates
+    - Certificados corporativos
+    - Wildcard certificates customizados
+  </Tab>
+</Tabs>
+
+### Security Headers
+
+Headers de segurança automáticos:
+
+```http
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-XSS-Protection: 1; mode=block
+Referrer-Policy: strict-origin-when-cross-origin
+```
+
+## Redirecionamentos
+
+### WWW vs Non-WWW
+
+Configure redirecionamentos automáticos:
+
+<Tabs>
+  <Tab title="Non-WWW (Recomendado)">
+    ```bash
+    www.meusite.com → meusite.com (301)
+    ```
+    
+    **Configuração**:
+    ```json
+    {
+      "redirect": {
+        "enabled": true,
+        "type": "www_to_non_www"
+      }
+    }
+    ```
+  </Tab>
+  
+  <Tab title="WWW">
+    ```bash
+    meusite.com → www.meusite.com (301)
+    ```
+    
+    **Configuração**:
+    ```json
+    {
+      "redirect": {
+        "enabled": true,
+        "type": "non_www_to_www"
+      }
+    }
+    ```
+  </Tab>
+  
+  <Tab title="HTTPS Enforcement">
+    ```bash
+    http://meusite.com → https://meusite.com (301)
+    ```
+    
+    **Configuração**:
+    ```json
+    {
+      "redirect": {
+        "force_ssl": true
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Custom Redirects
+
+Configure redirecionamentos personalizados:
+
+<CodeGroup>
+
+```json mooncloud.json
+{
+  "redirects": [
+    {
+      "source": "/old-page",
+      "destination": "/new-page",
+      "permanent": true
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "/posts/:slug",
+      "permanent": false
+    },
+    {
+      "source": "/api/v1/:path*",
+      "destination": "https://api.meusite.com/:path*"
+    }
+  ]
+}
+```
+
+```javascript next.config.js
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  async redirects() {
+    return [
+      {
+        source: '/old-page',
+        destination: '/new-page',
+        permanent: true,
+      },
+      {
+        source: '/docs/:path*',
+        destination: 'https://docs.meusite.com/:path*',
+        permanent: false,
+      },
+    ]
+  },
+}
+
+module.exports = nextConfig
+```
+
+</CodeGroup>
+
+## Multiple Domains
+
+### Domain per Environment
+
+Configure domínios diferentes por ambiente:
+
+```json
+{
+  "environments": {
+    "production": {
+      "domains": ["meusite.com", "www.meusite.com"]
+    },
+    "staging": {
+      "domains": ["staging.meusite.com"]
+    },
+    "preview": {
+      "domains": ["preview.meusite.com"]
+    }
+  }
+}
+```
+
+### Multi-tenant Applications
+
+Para aplicações multi-tenant:
+
+<CodeGroup>
+
+```javascript Dynamic Domains
+// Detectar tenant pelo domínio
+export function getTenant(req) {
+  const host = req.headers.host;
+  
+  if (host === 'tenant1.meusite.com') {
+    return 'tenant1';
+  }
+  
+  if (host === 'tenant2.meusite.com') {
+    return 'tenant2';
+  }
+  
+  // Fallback para domínio principal
+  return 'default';
+}
+```
+
+```bash DNS Configuration
+# Wildcard DNS para suporte a múltiplos tenants
+*.meusite.com → CNAME → meusite.com
+```
+
+</CodeGroup>
+
+### Domain Aliases
+
+Configure múltiplos domínios para mesma aplicação:
+
+```json
+{
+  "primary_domain": "meusite.com",
+  "aliases": [
+    "meusite.net",
+    "meusite.org", 
+    "minhaempresa.com"
+  ],
+  "redirect_aliases": true
+}
+```
+
+## Troubleshooting
+
+### Verificação DNS
+
+<AccordionGroup>
+  <Accordion title="Comando dig">
+    ```bash
+    # Verificar registro A
+    dig meusite.com A
+    
+    # Verificar registro CNAME
+    dig www.meusite.com CNAME
+    
+    # Verificar propagação DNS
+    dig @8.8.8.8 meusite.com A
+    ```
+  </Accordion>
+  
+  <Accordion title="Ferramentas Online">
+    - **DNS Checker**: dnschecker.org
+    - **What's My DNS**: whatsmydns.net
+    - **DNS Propagation**: dnspropagation.net
+    
+    Verifique propagação em múltiplos servidores DNS globalmente.
+  </Accordion>
+  
+  <Accordion title="SSL Validation">
+    ```bash
+    # Verificar certificado SSL
+    openssl s_client -connect meusite.com:443 -servername meusite.com
+    
+    # Verificar data de expiração
+    echo | openssl s_client -connect meusite.com:443 2>/dev/null | openssl x509 -noout -dates
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Common Issues
+
+<Tabs>
+  <Tab title="DNS Não Propaga">
+    **Problema**: Domínio não resolve após configuração
+    
+    **Soluções**:
+    1. Aguarde até 48h para propagação DNS completa
+    2. Verifique TTL do registro anterior (pode cachear por mais tempo)
+    3. Use ferramenta de verificação DNS
+    4. Limpe cache DNS local: `ipconfig /flushdns` (Windows) ou `sudo dscacheutil -flushcache` (Mac)
+  </Tab>
+  
+  <Tab title="SSL Certificate Error">
+    **Problema**: Certificado SSL não emitido ou inválido
+    
+    **Soluções**:
+    1. Verifique se DNS está resolvendo corretamente
+    2. Aguarde verificação automática da MoonCloud (até 15 min)
+    3. Force renovação manual se necessário
+    4. Verifique se não há proxy entre domínio e MoonCloud
+  </Tab>
+  
+  <Tab title="Redirect Loop">
+    **Problema**: Loop infinito de redirecionamentos
+    
+    **Soluções**:
+    1. Verifique configuração de www/non-www
+    2. Desabilite proxy no Cloudflare temporariamente
+    3. Verifique headers de proxy reverso
+    4. Confirme configuração force_ssl
+  </Tab>
+</Tabs>
+
+### Debug Tools
+
+<CodeGroup>
+
+```bash CLI Commands
+# Status do domínio
+mooncloud domains status meusite.com
+
+# Verificar SSL
+mooncloud ssl status meusite.com
+
+# Logs de verificação
+mooncloud domains logs meusite.com
+```
+
+```javascript Health Check
+// Endpoint para verificar configuração
+app.get('/domain-check', (req, res) => {
+  res.json({
+    host: req.headers.host,
+    protocol: req.protocol,
+    secure: req.secure,
+    forwarded_proto: req.headers['x-forwarded-proto']
+  });
+});
+```
+
+</CodeGroup>
+
+---
+
+<Check>
+  **Próximos Passos**: Configure [CDN e Cache](/concepts/cdn) para otimizar performance global do seu domínio.
+</Check>
